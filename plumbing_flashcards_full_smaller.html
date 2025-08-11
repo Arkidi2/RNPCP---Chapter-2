@@ -1,0 +1,331 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Plumbing Flashcards</title>
+<style>
+  body { font-family: Arial, sans-serif; background: #f5f7f8; display:flex; align-items:center; flex-direction:column; padding:16px; }
+  .controls { margin-top: 11px; display:flex; gap:8px; }
+  .flashcard-container { perspective: 960px; width: 336px; height: 208px; }
+  .flashcard { width:100%; height:100%; position:relative; transform-style: preserve-3d; transition: transform 0.6s; cursor: pointer; }
+  .flashcard.is-flipped { transform: rotateY(180deg); }
+  .side { position:absolute; width:100%; height:100%; backface-visibility: hidden; display:flex; align-items:center; justify-content:center; padding:16px; border-radius:9px; box-shadow: 0 6px 14px rgba(0,0,0,0.12); text-align:center; }
+  .side.front { color: white; }
+  .side.back { transform: rotateY(180deg); color: #222; }
+  .term { font-weight:700; font-size:1.45rem; }
+  .definition { font-size:1rem; }
+  .meta { margin-top:8px; font-size:0.9rem; color:#333; text-align:center; }
+  button { padding:8px 9px; border-radius:6px; border:none; background:#1D4E89; color:white; cursor:pointer; font-weight:600; }
+  button.secondary { background:#6B3E26; }
+  .small { padding:6px 8px; font-size:0.95rem; }
+  .category-label { margin-top:6px; font-size:0.85rem; color:#333; }
+</style>
+</head>
+<body>
+  <h2>Plumbing Flashcards</h2>
+  <div class="flashcard-container" onclick="flipCard()">
+    <div class="flashcard" id="flashcard">
+      <div class="side front" id="cardFront">
+        <div>
+          <div class="term" id="frontText"></div>
+          <div class="category-label" id="frontCategory"></div>
+        </div>
+      </div>
+      <div class="side back" id="cardBack">
+        <div>
+          <div class="definition" id="backText"></div>
+          <div class="category-label" id="backCategory"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="controls">
+    <button onclick="prevCard()" class="small">Previous</button>
+    <button onclick="nextCard()" class="small">Next</button>
+    <button onclick="toggleFlipMode()" class="small">Flip Mode</button>
+    <button onclick="shuffleCards()" class="small">Shuffle</button>
+    <button onclick="showAllCategories()" class="small secondary">Categories</button>
+  </div>
+
+<script>
+const flashcards = [
+  { term: "ABS", definition: "Acrylonitrile-Butadiene-Styrene", category: "Pipe Materials & Fittings" },
+  { term: "ACCESSIBLE", definition: "When applied to a fixture, connection, appliance or equipment, shall mean having access thereto, but which may require prior removal of an access panel, door or similar obstruction.", category: "Miscellaneous / General Concepts" },
+  { term: "READILY ACCESSIBLE", definition: "Direct access without necessity of removing any panel, door, or similar obstruction.", category: "Miscellaneous / General Concepts" },
+  { term: "AIRBREAK", definition: "A physical separation, which may be a low inlet into the indirect waste receptor from the fixture, appliance or device indirectly connected.", category: "Drainage & Sewage Systems" },
+  { term: "AIR GAP, DRAINAGE", definition: "The unobstructed vertical distance through the free atmosphere between the lowest opening from any pipe, plumbing fixture, appliance or appurtenance conveying waste to the flood level rim of the receptor.", category: "Drainage & Sewage Systems" },
+  { term: "AIR GAP, WATER DISTRIBUTION", definition: "An unobstructed vertical distance through the free atmosphere between the lowest opening from any pipe or faucet conveying potable water to the flood-level rim of any tank, vat or fixture.", category: "Water Supply Systems" },
+  { term: "APPROVED TESTING AGENCY", definition: "An organization primarily established for purposes of testing to approve standards and approved by the Administrative Authority.", category: "Measurement, Standards & Testing" },
+  { term: "BACKFLOW", definition: "The flow of water or other liquids, mixtures or substances into the distributing pipes of a potable supply of water from any source other than from its intended source.", category: "Water Supply Systems" },
+  { term: "BACKFLOW CONNECTION", definition: "Condition or any arrangement whereby reverse flow can occur.", category: "Water Supply Systems" },
+  { term: "BACKPRESSURE BACKFLOW", definition: "Occurs due to an increased reverse pressure above the supply pressure. This may be due to pumps, boilers, gravity or other sources of pressure.", category: "Water Supply Systems" },
+  { term: "BACKFLOW PREVENTER", definition: "Device or means to prevent flow of liquid from returning to the source of supply. Also called “Vacuum Breaker”.", category: "Valves & Flow Control" },
+  { term: "BACK-SIPHONAGE", definition: "The flowing back of used, contaminated or polluted water from a plumbing fixture or vessel into a water supply pipe due to a negative pressure in such pipe.", category: "Water Supply Systems" },
+  { term: "BACKWATER VALVE", definition: "A device installed in the drainage system to prevent reverse flow.", category: "Valves & Flow Control" },
+  { term: "BACKVENT PIPE", definition: "The part of the vent line, which connects directly with an individual trap underneath or behind the fixture and extends to the branch or main vent pipe at any point higher than the fixture or fixture traps it serves. This is sometimes called an “Individual Vent”.", category: "Vents & Venting Systems" },
+  { term: "BALL COCK", definition: "A valve opened & closed by the fall & rise, respectively, of an attached ball floating on the surface of the liquid.", category: "Valves & Flow Control" },
+  { term: "BALL JOINT", definition: "A type of pipe connection in which a ball-shaped end is held in a cuplike shell and allows movements in every direction.", category: "Pipe Materials & Fittings" },
+  { term: "BATTERY OF FIXTURES", definition: "Any of two or more similar adjacent fixtures which discharge into a common horizontal soil or waste branch.", category: "Plumbing Fixtures & Appliances" },
+  { term: "BELL OR HUB", definition: "That portion of a pipe which, for a short distance, is sufficiently enlarged to receive the end of another pipe of the same diameter for the purpose of making a caulked or push-on joint.", category: "Pipe Materials & Fittings" },
+  { term: "BENDING PIN (or IRON)", definition: "A tool for straightening or bending lead pipe.", category: "Pipe Materials & Fittings" },
+  { term: "BIDET", definition: "Also called a “sit bath”.", category: "Plumbing Fixtures & Appliances" },
+  { term: "BLANK FLANGE", definition: "A pipe flange that is not drilled for bolt holes.", category: "Pipe Materials & Fittings" },
+  { term: "BLIND FLANGE", definition: "A flange that closes the end of the pipe. There is no opening for the passage of liquid & gas.", category: "Pipe Materials & Fittings" },
+  { term: "BLOW-OFF", definition: "A controlled outlet of a pipeline to discharge liquid or detritus.", category: "Valves & Flow Control" },
+  { term: "BOILER BLOW-OFF", definition: "A valve outlet of a boiler that permits discharge of accumulated sediment.", category: "Valves & Flow Control" },
+  { term: "BRANCH", definition: "Any part of piping system other than the main, riser or stack.", category: "Drainage & Sewage Systems" },
+  { term: "BRANCH INTERVAL", definition: "A length of soil or waste stack corresponding in the general to a storey height, but in no case less than 2.43m within which the horizontal branches from one floor or storey of a building are connected to the stack.", category: "Drainage & Sewage Systems" },
+  { term: "BRANCH VENT", definition: "A horizontal vent connecting one or more individual vertical back vents with the vent stack or stack vent.", category: "Vents & Venting Systems" },
+  { term: "BRAZED JOINT", definition: "Any joint obtained by joining of metal parts with alloys which melt at temperatures higher than 499 degrees centigrade, but lower than the melting temperature of the parts to be joined.", category: "Pipe Materials & Fittings" },
+  { term: "B & S", definition: "Brown & Sharpe (Specification) or Bell & Spigot (Ends of Pipes).", category: "Measurement, Standards & Testing" },
+  { term: "BUILDING DRAIN", definition: "That part of the lowest horizontal piping of a drainage system which receives the discharge from soil, waste & other drainage pipes inside the walls of the building & conveys it to the building sewer beginning 0.6m outside the building wall.", category: "Drainage & Sewage Systems" },
+  { term: "BUILDING SEWER", definition: "That part of the horizontal piping of a drainage system which starts from the end drain & conveys it to a public sewer, private sewer, individual sewage disposal system or other point of disposal.", category: "Drainage & Sewage Systems" },
+  { term: "BUILDING SUBDRAIN", definition: "That portion of an underground system, which cannot drain by gravity into the building sewer.", category: "Drainage & Sewage Systems" },
+  { term: "BUILDING SUPPLY", definition: "The pipe carrying potable water from the water meter or other source of water supply to a building or other point of use or distribution on the lot. Building supply shall also mean water service connection.", category: "Water Supply Systems" },
+  { term: "CAULKING", definition: "Plugging an opening with oakum, lead or other materials that are pounded into the annular space. Also, the material pounded into the annular opening.", category: "Pipe Materials & Fittings" },
+  { term: "CATCH BASIN", definition: "A receptacle in which liquids are retained for a sufficient period of time to allow settable material to deposit.", category: "Drainage & Sewage Systems" },
+  { term: "CERTIFIED BACKFLOW ASSEMBLY TESTER", definition: "A person who has shown competence to test and maintain backflow assemblies to the satisfaction of the Administrative Authority having jurisdiction.", category: "Measurement, Standards & Testing" },
+  { term: "CESSPOOL", definition: "A non-watertight lined excavation in the ground which receives the discharge of a sanitary drainage system or part thereof, designed to retain the organic matter & solids discharging therefrom, but permitting the liquid to seep through the bottom & sides of the cesspool.", category: "Drainage & Sewage Systems" },
+  { term: "CHASE", definition: "A vertical shaft for installation of different pipe stacks.", category: "Miscellaneous / General Concepts" },
+  { term: "CHECK VALVE", definition: "A valve that automatically closes to prevent the flow of liquid or gas in a reverse direction.", category: "Valves & Flow Control" },
+  { term: "CIRCUIT VENT", definition: "A group vent pipe which starts in front of the extreme fixture connection on a horizontal branch and connects to the vent stack. A.k.a. “Loop Vent”.", category: "Vents & Venting Systems" },
+  { term: "COMMON VENT", definition: "A.k.a. “Loop Vent or Unit Vent”.", category: "Vents & Venting Systems" },
+  { term: "COMBINATION WASTE & VENT SYSTEM", definition: "A specially designed system of waste piping embodying the horizontal wet venting of one or more sink or floor drains by means of a common horizontal waste & vent pipe, adequately sized to provide free movement of air above the flow line of the drain.", category: "Vents & Venting Systems" },
+  { term: "COMBUSTIBLE CONSTRUCTION", definition: "A structure which any part of its structural framework will ignite & burn at a temperature of 756 degrees centigrade or less.", category: "Miscellaneous / General Concepts" },
+  { term: "COMMON", definition: "That part of plumbing system designed & installed to serve more than (1) appliance, fixture, building or system.", category: "Miscellaneous / General Concepts" },
+  { term: "CONFINED SPACE", definition: "A room or space having a volume less than 1.4 m3 with 250 kilogram calorie of the aggregate input rating of all fuel-burning appliances installed in that space.", category: "Miscellaneous / General Concepts" },
+  { term: "CONTINUOUS VENT", definition: "A continuous vent is vertical vent that is a continuation of the drain to which the vent connects.", category: "Vents & Venting Systems" },
+  { term: "CONTINUOUS WASTE", definition: "A drain connecting the compartments of a set of fixtures to trap or connecting other permitted fixtures to a common trap.", category: "Plumbing Fixtures & Appliances" },
+  { term: "CONDUCTOR OR DOWNSPOUT", definition: "A vertical pipe to convey rainwater.", category: "Drainage & Sewage Systems" },
+  { term: "CORPORATION COCK", definition: "A stop valve placed at the connection of the water service pipe to the water main.", category: "Valves & Flow Control" },
+  { term: "CRITICAL LEVEL", definition: "C-L or C/L marking on a backflow prevention device or vacuum breaker is a point conforming to approved standards & established by the testing laboratory which determines the minimum elevation above the flood level rim of the fixture or receptacle served where the device may be installed.", category: "Measurement, Standards & Testing" },
+  { term: "CROSS-CONNECTION", definition: "Any connection or arrangement, physical or otherwise, between a potable water supply system and any plumbing fixture or any tank, receptacle, equipment or device, through which enables non-potable, used, unclean, polluted, contaminated water or other substances to enter into any part of such potable water system under any condition.", category: "Water Supply Systems" },
+  { term: "DEAD-END", definition: "The extended portion of a pipe that is closed at one end to which no connections are made on the extended portion, thus permitting the stagnation of liquid or air therein.", category: "Pipe Materials & Fittings" },
+  { term: "DEVELOPED LENGTH", definition: "The length of a pipe along its centerline & fittings.", category: "Measurement, Standards & Testing" },
+  { term: "DIAMATER", definition: "Is the “nominal diameter” as designated commercially: I.D. - inside diameter; O.D. - outside diameter.", category: "Measurement, Standards & Testing" },
+  { term: "DOMESTIC SEWAGE", definition: "The liquid & water-borne wastes derived from the ordinary living processes, free from industrial wastes & of such character that permit satisfactory disposal without special treatment.", category: "Drainage & Sewage Systems" },
+  { term: "DOUBLE-BEND FITTING", definition: "A pipe fitting with adjacent reverse bends and shaped like letter “S”.", category: "Pipe Materials & Fittings" },
+  { term: "DOUBLE OFFSET", definition: "Two offsets in succession or in series such that the centerlines of the outside ends are in the same straight line.", category: "Pipe Materials & Fittings" },
+  { term: "DOWNSPOUT", definition: "The vertical portion of a rainwater conductor.", category: "Drainage & Sewage Systems" },
+  { term: "DRAIN", definition: "A pipe, which carries ground surface waters, storm water or wastewater into a building drainage system.", category: "Drainage & Sewage Systems" },
+  { term: "DRAINAGE SYSTEM", definition: "Includes all the pipings within public or private premises which convey sewage or other liquid wastes to a legal point of disposal but does not include the mains of a public sewer system or a public sewage system or disposal plant.", category: "Drainage & Sewage Systems" },
+  { term: "DURHAM SYSTEM", definition: "A term used to describe soil or waste system where all pipings are of threaded pipe, tubing or other such rigid construction using recessed drainage fittings to correspond to the types of piping.", category: "Pipe Materials & Fittings" },
+  { term: "EFFECTIVE OPENING", definition: "Is the minimum cross-sectional area at the point of water supply discharged measured or expressed in terms of: Diameter of a circle; Diameter of a circle of equivalent cross-sectional area (if the opening is not circular).", category: "Measurement, Standards & Testing" },
+  { term: "EXISTING WORK", definition: "The on-going installation of the plumbing installation of the plumbing system or any part thereof which has been installed prior to the effectivity of the National Plumbing Code.", category: "Miscellaneous / General Concepts" },
+  { term: "FERRULE", definition: "A metallic sleeve, caulked or joined to an opening in a pipe, into which a plug is screwed that can be removed for cleaning or examining the interior of the pipe.", category: "Pipe Materials & Fittings" },
+  { term: "FIXTURE", definition: "A receptacle other than a trap attached into a plumbing system in which water or wastes may be collected or retained for ultimate discharge into the plumbing system.", category: "Plumbing Fixtures & Appliances" },
+  { term: "FIXTURE BRANCH", definition: "The water supply pipe between the fixture supply pipe & the water-distributing pipe.", category: "Water Supply Systems" },
+  { term: "FIXTURE DRAIN", definition: "The drainpipe from the trap of a fixture to the junction of that drain with any other drainpipe.", category: "Drainage & Sewage Systems" },
+  { term: "FIXTURE SUPPLY", definition: "A water supply pipe connecting the fixture with the fixture branch.", category: "Water Supply Systems" },
+  { term: "FIXTURE UNIT", definition: "Is an arbitrary quantity in terms of which the load producing effects of water requirements on the plumbing system of different kinds of plumbing fixtures are expressed in some arbitrary chosen scale. One fixture unit is equivalent to a rate of flow at 28.3 liters per minute or (1 cu. ft. per minute).", category: "Measurement, Standards & Testing" },
+  { term: "FLOOD LEVEL", definition: "The level in a fixture at which water begins to overflow over the top of the rim of the fixture.", category: "Measurement, Standards & Testing" },
+  { term: "FLOOD LEVEL RIM", definition: "Is the top edge of the receptacle from where water overflows.", category: "Measurement, Standards & Testing" },
+  { term: "FLOODED", definition: "A fixture is flooded when the liquid therein rises to the flood level rim.", category: "Plumbing Fixtures & Appliances" },
+  { term: "FLUSH TANK", definition: "A tank located above or integral with water closet, urinal or similar fixtures for flushing or removing excrements in the fixture.", category: "Plumbing Fixtures & Appliances" },
+  { term: "FLUSH VALVE", definition: "Is a device located at the bottom of the tank for the purpose of flushing water closet or similar fixtures.", category: "Plumbing Fixtures & Appliances" },
+  { term: "FLUSHOMETER TANK", definition: "Is integrated within an air accumulator vessel which is designed to discharge a predetermined quantity of water into fixtures for flushing purposes.", category: "Plumbing Fixtures & Appliances" },
+  { term: "FLUSHOMETER VALVE", definition: "Is a device, which discharges a predetermined quantity of water into fixtures for flushing purposes & is actuated by direct water pressure.", category: "Plumbing Fixtures & Appliances" },
+  { term: "GATE VALVE", definition: "A valve in which the flow of water is cut off by means of a circular disc fitted against a machine-smoothed faces, at right angles to the direction of flow. The disk is raised or lowered by means of a threaded stem connected to the handle of the valve. The opening in the valve is usually as large as the full bore of the pipe.", category: "Valves & Flow Control" },
+  { term: "GLOBE VALVE", definition: "A valve in which the flow of fluid is cut off by means of a circular disc that fits over & against the horizontal valve seat. The movement of the plane of the disc is parallel to the normal direction of flow of water through the orifice (hole) resulting to tortuous passage which offers a high-pressure loss. (to throttle water pressure)", category: "Valves & Flow Control" },
+  { term: "GOOSENECK", definition: "A return bend of a small sized pipe, one end of which is about 30cm long & the other end is about 7.5cm long. It is commonly used as a faucet for a pantry sink. Also, the term means the flexible tubing connection between the service pipe & the water main.", category: "Pipe Materials & Fittings" },
+  { term: "GREASE INTERCEPTOR", definition: "An interceptor of at least 3 cubic meters capacity to serve one or more fixtures which is remotely located.", category: "Drainage & Sewage Systems" },
+  { term: "GREASE TRAP", definition: "A device designed to retain grease from 1 to a maximum of 4 fixtures.", category: "Drainage & Sewage Systems" },
+  { term: "GROUP VENT", definition: "A branch vent that performs its functions for 2 or more traps.", category: "Vents & Venting Systems" },
+  { term: "HORIZONTAL BRANCH", definition: "A drain pipe extending laterally from a soil or waste stack or building drain with or without vertical sections or branches, which receives the discharge from one or more fixture drains and conducts it to the soil or waste stack or to the building drain.", category: "Drainage & Sewage Systems" },
+  { term: "HORIZONTAL PIPE", definition: "Is any pipe or fitting installed in a horizontal position or which forms an angle of not more than forty-five (45) degrees from the horizontal plane.", category: "Pipe Materials & Fittings" },
+  { term: "HOUSE DRAIN", definition: "Is that part of the lowest horizontal piping of a plumbing system which receives the discharges from soil, waste and other drainage pipes inside of a building and conveys it to the house sewer outside of the building.", category: "Drainage & Sewage Systems" },
+  { term: "HOUSE SEWER", definition: "Is that part of a plumbing system extending from the house drain at a point 0.60m from the outside face of the foundation wall of a building to the junction with the street sewer or to any point of discharge, and conveying the drainage of one building site.", category: "Drainage & Sewage Systems" },
+  { term: "HOUSE STORM SEWER", definition: "Is the pipeline from the building to the public or street storm drainage system.", category: "Drainage & Sewage Systems" },
+  { term: "HUBLESS PIPES", definition: "Are cast iron soil pipes with plain ends connected together with bolted stainless steel bands and neoprene gaskets.", category: "Pipe Materials & Fittings" },
+  { term: "INDIRECT WASTE PIPE", definition: "Is a pipe that does not connect directly with the drainage system but conveys liquid wastes by discharging into a plumbing fixture, interceptor or receptacle directly connected to the drainage system.", category: "Drainage & Sewage Systems" },
+  { term: "INDIVIDUAL VENT", definition: "Is a pipe installed to vent a fixture trap & which connects with the vent system above the fixture served to terminate in the open air. (a.k.a. backvent)", category: "Vents & Venting Systems" },
+  { term: "INDUSTRIAL WASTE", definition: "Any and all liquid or water-borne waste from industrial or commercial processes, except domestic sewage.", category: "Drainage & Sewage Systems" },
+  { term: "I.P.S.", definition: "Iron Pipe Size.", category: "Measurement, Standards & Testing" },
+  { term: "INSANITARY", definition: "A condition contrary to sanitary principles or injurious to health.", category: "Miscellaneous / General Concepts" },
+  { term: "INTERCEPTOR (CLARIFIER)", definition: "Is a device designed & installed to separate & retain deleterious, hazardous or desirable matters from normal wastes & permits normal sewage or liquid wastes to discharge into the disposal terminal by gravity.", category: "Drainage & Sewage Systems" },
+  { term: "INVERT", definition: "The lowest portion of the interior part of any pipe or conduit that is not vertical.", category: "Drainage & Sewage Systems" },
+  { term: "LABELLED", definition: "Equipment or materials bearing a label of a listing agency. All labels shall be embossed, stamped or indelibly marked with stickers, glued on the finished product indicating the weight, specifications & logo of the manufacturer.", category: "Measurement, Standards & Testing" },
+  { term: "LATERAL", definition: "In plumbing – A secondary pipeline. In sewerage – A common sewer to which no other branch sewer is connected. It receives sewage from building sewer service connections only.", category: "Drainage & Sewage Systems" },
+  { term: "LATRINE", definition: "A water closet consisting of a continuous through containing water. The trough extends under two or more adjacent seats. Prohibited by health authorities for permanent installations.", category: "Plumbing Fixtures & Appliances" },
+  { term: "LAVATORY", definition: "A.k.a. wash basin.", category: "Plumbing Fixtures & Appliances" },
+  { term: "LEACHING CESSPOOL", definition: "A cesspool that is not watertight.", category: "Drainage & Sewage Systems" },
+  { term: "LEADER", definition: "A pipe connected from building gutter to the downspout or conductor.", category: "Drainage & Sewage Systems" },
+  { term: "LENGTH OF PIPE", definition: "Is measured along its centerline.", category: "Measurement, Standards & Testing" },
+  { term: "LIQUID WASTE", definition: "Is the discharge from any fixture, appliance or appurtenance in connection with a plumbing system which does not receive fecal matter.", category: "Drainage & Sewage Systems" },
+  { term: "LOCAL VENT", definition: "A pipe or shaft to convey foul air from a plumbing fixture or a room to the outer air.", category: "Vents & Venting Systems" },
+  { term: "LOOP OR CIRCUIT VENT", definition: "A vertical vent connection on a horizontal soil waste pipe branch at a point downstream of the last fixture connection and turning to a horizontal line above the highest overflow level of the highest fixture connected thereat; the terminus connected to the stack vent in the case of loop venting or to the vent stack nearby in the case of circuit venting.", category: "Vents & Venting Systems" },
+  { term: "MAIN", definition: "Any system of continuous piping, which is a principal artery of the system where branches are connected.", category: "Pipe Materials & Fittings" },
+  { term: "MAIN VENT", definition: "The principal artery of the venting system to which vent branches are connected.", category: "Vents & Venting Systems" },
+  { term: "MOBILE HOME PARK SEWER", definition: "That part of the horizontal piping of sanitary drainage system which measures 0.6 meter downstream from the last mobile home site and conveys sewage to a public sewer, private sewer, individual sewage disposal system or other points of disposal.", category: "Drainage & Sewage Systems" },
+  { term: "NUISANCE", definition: "Any work regulated by the “Plumbing law” that is dangerous to human life or detrimental to health & property.", category: "Miscellaneous / General Concepts" },
+  { term: "OAKUM", definition: "Hemp or old hemp rope soaked in oil or tar to make it waterproof.", category: "Pipe Materials & Fittings" },
+  { term: "OFFSET", definition: "In a line of piping is a combination of elbows or bends, which brings one section of the pipe out of the line but into a line parallel with the original section.", category: "Pipe Materials & Fittings" },
+  { term: "PB (POLYBUTELENE)", definition: "Tube made of plastic material colored black. The cross-sectional shape is normally oval and is denoted by its outside diameter (O. D.). Normally used as water service connection from main to meter.", category: "Pipe Materials & Fittings" },
+  { term: "PE (POLYETHYLENE)", definition: "Tube made of plastic material colored black. The cross-sectional shape is circular and is denoted by its outside diameter (O. D.).", category: "Pipe Materials & Fittings" },
+  { term: "PIPE", definition: "A cylindrical conduit or conductor conforming to the particular dimensions commonly known as “pipe size” & its denoted by its interior diameter (I. D.).", category: "Pipe Materials & Fittings" },
+  { term: "PLUMBING", definition: "The art & technique of installing pipes, fixtures & other apparatuses in buildings for bringing the supply, liquids, substances &/or ingredients & removing them; & such water, liquid & other carried-wastes hazardous to health, sanitation, life, property; also the pipes and fixtures after installation i.e., the plumbing system.", category: "Miscellaneous / General Concepts" },
+  { term: "PLUMBING APPLIANCE", definition: "Any one of a special class of device or equipment intended to perform a special plumbing function. Such device or equipment may operate automatically or may be manually adjusted or controlled by the user or operator.", category: "Plumbing Fixtures & Appliances" },
+  { term: "PLUMBING APPURTENANCE", definition: "A manufactured device or a prefabricated assembly or an on-the-job assembly of component parts, and serves as adjunct to the basic piping system & plumbing fixtures. An appurtenance demands no additional water supply nor does it add any discharge load to a fixture or the drainage system. It performs some useful functions in the operation, maintenance, servicing, economy or safety of the plumbing system.", category: "Plumbing Fixtures & Appliances" },
+  { term: "PLUMBING FIXTURES", definition: "Are approved-type installed receptacles, devices or appliances supplied with water or receive liquid or liquid-borne wastes and discharge such wastes into the drainage system to which they may be directly or indirectly connected.", category: "Plumbing Fixtures & Appliances" },
+  { term: "PLUMBING SYSTEM", definition: "Includes all potable water supply & distribution pipes, all plumbing fixtures & traps; all sanitary & storm drainage systems; vent pipes, roof drains, leaders & downspouts; & all building drains & sewers, including their respective joints & connections; devices, receptacles, tap, hot & chilled water pipings; potable water treating or using equipment; fuel gas piping; water heaters & vents for same.", category: "Miscellaneous / General Concepts" },
+  { term: "PLUMBING UNIT", definition: "A minimum standard quantity of plumbing fixtures that discharge wastes into a plumbing installation including: 1 water meter; 1 water closet; 1 lavatory; 1 shower head & drain for a bathtub or shower stall; 1 kitchen sink; 1 laundry tray; 3 floor drains; 4 faucets/hose Bibb.", category: "Measurement, Standards & Testing" },
+  { term: "PRESSURE", definition: "The normal force exerted by a homogeneous liquid or gas, per unit of area on the wall of the container. Static Pressure- the pressure existing without any flow of motion. Residual Pressure- the pressure available at the fixture or water outlet; allowance is made for pressure drop due to friction loss, head, meter & other losses in the system during maximum demand period.", category: "Measurement, Standards & Testing" },
+  { term: "PRIMARY BRANCH", definition: "Of the building drain is the single sloping drain from the base of a stack to its junction with the main building drain.", category: "Drainage & Sewage Systems" },
+  { term: "PRIVATE SEWAGE DISPOSAL SYSTEM", definition: "A septic tank with the effluent discharging into a subsurface disposal field, into one or more seepage pits or into a combination of subsurface disposal field & seepage pit or of such other facilities as may be permitted under the procedures set forth elsewhere in the Plumbing Code.", category: "Drainage & Sewage Systems" },
+  { term: "PRIVATE SEWER", definition: "A building sewer, which receives the discharge from more than one building drain & conveys it to the public sewer, private sewage disposal system, or other points of disposal.", category: "Drainage & Sewage Systems" },
+  { term: "PRIVY", definition: "An outhouse or structure used for the deposition of excrement.", category: "Plumbing Fixtures & Appliances" },
+  { term: "PRIVY VAULT", definition: "A pit beneath a privy where excrement collects.", category: "Drainage & Sewage Systems" },
+  { term: "PUBLIC SEWER", definition: "A common sewer directly controlled by public authority to which all abutters have equal rights of connections.", category: "Drainage & Sewage Systems" },
+  { term: "PVC (POLYVINYL CHLORIDE)", definition: "Potable water pipings; Drainpipes- color-coded BLUE- color-coded GRAY, ORANGE or BROWN.", category: "Pipe Materials & Fittings" },
+  { term: "QUALITY OF MATERIALS", definition: "All plumbing fixtures and materials used in any discharge or plumbing system or parts thereof shall be free from defects.", category: "Measurement, Standards & Testing" },
+  { term: "RECEPTOR", definition: "An approved plumbing fixture device of such materials, shape & capacity to adequately receive the discharge from indirect waste pipes, constructed & located to be readily cleaned.", category: "Plumbing Fixtures & Appliances" },
+  { term: "REGULATING EQUIPMENT", definition: "Include all valves and controls used in plumbing systems which are accessible.", category: "Valves & Flow Control" },
+  { term: "RELIEF VENT", definition: "A vertical vent line, the primary function of which is to provide additional circulation of air between the drainage & vent systems or to act as an auxiliary vent on a specially designed system such as a “yoke vent” connection between the soil & vent stacks.", category: "Vents & Venting Systems" },
+  { term: "RETURN BEND", definition: "An open return bend usually made up of two 90 degree bends with inside & outside threads, flanged, or welded fittings; and also applied to 180 degrees bend in copper tubing.", category: "Pipe Materials & Fittings" },
+  { term: "RIM", definition: "An unobstructed top open edge of a fixture.", category: "Measurement, Standards & Testing" },
+  { term: "RISER", definition: "A water supply pipe, which extends vertically to one full story or more to convey water into a pipe branches or plumbing fixtures.", category: "Water Supply Systems" },
+  { term: "ROUGHING-IN", definition: "The installation of all pipings and fitting parts of the plumbing system, which can be completed prior to the installation of fixtures & accessories.", category: "Miscellaneous / General Concepts" },
+  { term: "SANITARY SEWAGE", definition: "The wastewater containing human excrements & liquid household waste. Also called domestic sewage.", category: "Drainage & Sewage Systems" },
+  { term: "SEAL", definition: "The water in the trap between the dip & the crown weir.", category: "Measurement, Standards & Testing" },
+  { term: "SECONDARY BRANCH", definition: "Any branch in the building drain other than the primary branch.", category: "Drainage & Sewage Systems" },
+  { term: "SEEPAGE PIT", definition: "A loosely lined excavation in the ground, which receives the discharge of a septic tank & designed to permit the effluent from the septic tank to seep through pit bottom & sides.", category: "Drainage & Sewage Systems" },
+  { term: "SEPTIC TANK", definition: "A water-tight receptacle which receives the discharge of a sanitary plumbing system or part thereof, designed & constructed to retain solids, digest organic material through a period of detention & to allow the liquids to discharge into the soil outside of the tank.", category: "Drainage & Sewage Systems" },
+  { term: "SERVICE PIPE", definition: "The pipe from the street water main or other source of water supply to the building served.", category: "Water Supply Systems" },
+  { term: "SEWAGE", definition: "Any wastewater containing animal or vegetable matter in suspension or solution and may include liquids containing chemicals in solution.", category: "Drainage & Sewage Systems" },
+  { term: "SEWER", definition: "A pipe or conduit for carrying sewage & wastewater.", category: "Drainage & Sewage Systems" },
+  { term: "SEWERAGE OR SEWERAGE WORKS", definition: "A comprehensive term, including all constructions for collection, transportation, pumping, treatment & final disposition of sewage.", category: "Drainage & Sewage Systems" },
+  { term: "SHAFT", definition: "A vertical opening through a building for elevators, dumbwaiters, lights, ventilation or similar purposes.", category: "Miscellaneous / General Concepts" },
+  { term: "SIAMESE CONNECTION", definition: "A hose fitting with clapper valves for combining the flow from two or more lines of hose into a single stream. The inlet fitting of a fire standpipe located above ground level.", category: "Pipe Materials & Fittings" },
+  { term: "SIPHONAGE", definition: "A suction created by the flow of liquids in pipes. A pressure less than atmospheric.", category: "Miscellaneous / General Concepts" },
+  { term: "SHIELDED COUPLING", definition: "An approved elastomeric sealing gasket with an approved outer shield & a tightening mechanism.", category: "Pipe Materials & Fittings" },
+  { term: "SLIP JOINT", definition: "An adjustable tubing connection, consisting of a compression nut, a friction ring, & a compression washer, designed to fit a threaded adapter fitting or a standard taper pipe thread.", category: "Pipe Materials & Fittings" },
+  { term: "SOIL STACK PIPE", definition: "A vertical soil pipe conveying fecal matter & wastewater.", category: "Drainage & Sewage Systems" },
+  { term: "SOIL PIPE", definition: "Any pipe, which conveys the discharge water from water closet, urinal or fixtures having similar functions, with or without the discharges from other fixtures to the building drain or building sewer.", category: "Drainage & Sewage Systems" },
+  { term: "SOLDERED JOINT", definition: "A pipe joint obtained by joining metal parts with metallic fixtures or alloys which melt a temperature below 427 degrees centigrade & above 149 degrees centigrade.", category: "Pipe Materials & Fittings" },
+  { term: "SPIGOT", definition: "The end of a pipe which fits into a bell. Also a word used synonymously with faucet.", category: "Pipe Materials & Fittings" },
+  { term: "SPECIAL WASTE", definition: "Wastes which require some special methods of handling such as the use of indirect waste piping & receptors; corrosion-resistant piping; sand, oil or grease interceptors; condensers or other pretreatment facilities.", category: "Drainage & Sewage Systems" },
+  { term: "STACK", definition: "The vertical main of a system of soil, waste or vent pipings extending through one or more stories & extended thru the roof.", category: "Drainage & Sewage Systems" },
+  { term: "STANDPIPE", definition: "A vertical pipe, or a reservoir, into which water is pumped to give it at a head, classified as wet standpipe, automatic standpipe system, manually-operated standpipe system, dry standpipe.", category: "Pipe Materials & Fittings" },
+  { term: "STORM WATER", definition: "That portion of rainfall or other precipitation which runs off over the earth surface after a storm.", category: "Drainage & Sewage Systems" },
+  { term: "SUBSOIL DRAIN", definition: "An underground drainpipe that receives only sub-surface or seepage water & convey it to a sump for disposal by gravity flow or by lift pump.", category: "Drainage & Sewage Systems" },
+  { term: "STACK VENT", definition: "An extension of a soil or waste stack above the highest horizontal drain connected to the stack. The uppermost end above the roof is called 'Stack Vent Through Roof' (SVTR).", category: "Vents & Venting Systems" },
+  { term: "SUMP", definition: "An approved tank or pit which receives sewage or wastewater and is located below the normal grade of the gravity system & must be emptied by mechanical means.", category: "Drainage & Sewage Systems" },
+  { term: "SUPPORTS", definition: "Supports, hangers, anchors, brackets, cradles, are devices for holding & securing pipes and fixtures to walls, ceiling, floors or structural members.", category: "Pipe Materials & Fittings" },
+  { term: "SURFACE WATER", definition: "That portion of rainfall or other precipitation which runs off over the surface of the ground.", category: "Drainage & Sewage Systems" },
+  { term: "TAILPIECE", definition: "The pipe or tubing that connects the outlet of a plumbing fixture to the trap.", category: "Plumbing Fixtures & Appliances" },
+  { term: "TAPPED TEE", definition: "A tee with the branch tapped to receive a threaded pipe or fittings.", category: "Pipe Materials & Fittings" },
+  { term: "TRAP", definition: "A fitting or device designed and constructed to provide, when properly vented, a liquid seal prevents the backflow of foul air or methane gas without materially affecting the flow of sewage or wastewater through it.", category: "Plumbing Fixtures & Appliances" },
+  { term: "TRAP ARM", definition: "That portion of a fixture drain between a trap and a vent.", category: "Plumbing Fixtures & Appliances" },
+  { term: "TRAP SEAL", definition: "The maximum vertical depth of liquid that a trap will retain, measured between the crown weir & the top of the dip of the trap.", category: "Measurement, Standards & Testing" },
+  { term: "TUBE", definition: "A cylindrical conduit or conductor conforming to the particular dimensions known as 'tube sizes' & denoted by its outside diameter (O.D.).", category: "Pipe Materials & Fittings" },
+  { term: "UNCONFINED SPACE", definition: "A room space having a volume equal to at least 1.4 m3 of the aggregate input rating of the fuel-burning appliance installed in that space. Rooms adjacent and open to the space where the appliance is installed, through openings not furnished with doors, are considered a part of the unconfined space.", category: "Miscellaneous / General Concepts" },
+  { term: "UNIT VENT", definition: "An arrangement of venting so installed that one vent pipe will serve (2) traps.", category: "Vents & Venting Systems" },
+  { term: "VACUUM", definition: "Air pressure less than atmospheric. Also, implies siphonage, in piping system.", category: "Miscellaneous / General Concepts" },
+  { term: "VACUMM PREVENTER", definition: "See Backflow Preventer.", category: "Valves & Flow Control" },
+  { term: "VENT PIPE", definition: "A pipe or opening used for ensuring the circulation of air in a plumbing system & for relieving the negative pressure exerted on the trap seals.", category: "Vents & Venting Systems" },
+  { term: "VENT STACK", definition: "The vertical vent pipe installed primarily for providing circulation of air to & from any part of the soil, waste of the drainage system.", category: "Vents & Venting Systems" },
+  { term: "VENT SYSTEM", definition: "Pipes installed to provide flow of air to or from a drainage system or to provide a circulation of air within such system to protect trap seals from siphonage & back pressure.", category: "Vents & Venting Systems" },
+  { term: "VERTICAL PIPE", definition: "Any pipe or fitting installed in a vertical position or which forms an angle of not more than forty-five (45) degrees with the vertical line.", category: "Pipe Materials & Fittings" },
+  { term: "WASTE PIPE", definition: "A pipe, which conveys only wastewater or liquid waste of fecal matter.", category: "Drainage & Sewage Systems" },
+  { term: "WATER TREATMENT", definition: "A device which conditions or treats water supply to improve water quality, remove suspended solids by filtration.", category: "Water Supply Systems" },
+  { term: "WATER - DISTRIBUTING PIPE", definition: "A pipe which coveys potable water from the building supply pipe to the plumbing fixtures & other water outlets.", category: "Water Supply Systems" },
+  { term: "WATER MAIN", definition: "The water-supply pipe for public or community use.", category: "Water Supply Systems" },
+  { term: "WATER SUPPLY SYSTEM", definition: "Of a building or premises consists of the water service pipe, water supply line, water distributing pipe and the necessary branch pipes, fittings, valves all appurtenances required for the supply of potable water.", category: "Water Supply Systems" },
+  { term: "WET VENT", definition: "That portion of a vent pipe through where wastewater also flows through.", category: "Vents & Venting Systems" },
+  { term: "WELDED JOINT OR SEAM", definition: "Any joint or seam obtained by the joining of metal parts in a plastic molten state.", category: "Pipe Materials & Fittings" },
+  { term: "WELDER, PIPELINE", definition: "A person who specializes in the welding of pipes & holds a valid certificate of competency from a recognized testing agency, based on the requirements of the regulating authority.", category: "Measurement, Standards & Testing" },
+  { term: "WYE", definition: "A hose connection with two-gated outlets permitting two connections of the same or smaller coupling diameter to be taken from a single supply line. Also, a pipe fitting of three branches that form the letter 'wye'.", category: "Pipe Materials & Fittings" },
+  { term: "YOKE VENT", definition: "A pipe connecting upward from a soil or waste stack below the floor & below horizontal connection to an adjacent vent stack at a point above the floor & higher than the highest spill level of fixtures for preventing pressure changes in stacks.", category: "Vents & Venting Systems" }
+];
+
+const colors = {
+  "Pipe Materials & Fittings": { dark: "#3E4E50", light: "#D1D9DB" },
+  "Valves & Flow Control": { dark: "#6B3E26", light: "#E3C9B7" },
+  "Vents & Venting Systems": { dark: "#2E5A5E", light: "#BEE3E1" },
+  "Drainage & Sewage Systems": { dark: "#4B3F72", light: "#D5CFE1" },
+  "Water Supply Systems": { dark: "#1D4E89", light: "#BFD7ED" },
+  "Plumbing Fixtures & Appliances": { dark: "#5B2C6F", light: "#DCC6E0" },
+  "Measurement, Standards & Testing": { dark: "#7A4E0F", light: "#E9D8B2" },
+  "Miscellaneous / General Concepts": { dark: "#2F2F2F", light: "#D6D6D6" },
+};
+
+let currentIndex = 0;
+let showTermFirst = true;
+let flipped = false;
+
+function applyColors(category) {
+  const mapping = colors[category] || {dark: "#2F2F2F", light: "#D6D6D6"};
+  const front = document.getElementById('cardFront');
+  const back = document.getElementById('cardBack');
+  front.style.background = mapping.dark;
+  back.style.background = mapping.light;
+  // text color: front white, back dark
+  front.style.color = '#ffffff';
+  back.style.color = '#222222';
+}
+
+function renderCard() {
+  const card = flashcards[currentIndex];
+  const frontText = document.getElementById('frontText');
+  const backText = document.getElementById('backText');
+  const frontCategory = document.getElementById('frontCategory');
+  const backCategory = document.getElementById('backCategory');
+  if (showTermFirst) {
+    frontText.textContent = card.term;
+    backText.textContent = card.definition;
+    frontCategory.textContent = card.category;
+    backCategory.textContent = card.category;
+  } else {
+    frontText.textContent = card.definition;
+    backText.textContent = card.term;
+    frontCategory.textContent = card.category;
+    backCategory.textContent = card.category;
+  }
+  document.getElementById('flashcard').classList.remove('is-flipped');
+  flipped = false;
+  applyColors(card.category);
+}
+
+function flipCard() {
+  const elem = document.getElementById('flashcard');
+  elem.classList.toggle('is-flipped');
+  flipped = !flipped;
+}
+
+function nextCard() {
+  currentIndex = (currentIndex + 1) % flashcards.length;
+  renderCard();
+}
+
+function prevCard() {
+  currentIndex = (currentIndex - 1 + flashcards.length) % flashcards.length;
+  renderCard();
+}
+
+function toggleFlipMode() {
+  showTermFirst = !showTermFirst;
+  renderCard();
+}
+
+function shuffleCards() {
+  for (let i = flashcards.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [flashcards[i], flashcards[j]] = [flashcards[j], flashcards[i]];
+  }
+  currentIndex = 0;
+  renderCard();
+}
+
+function showAllCategories() {
+  const cats = Object.keys(colors);
+  alert("Categories:\n" + cats.join("\n"));
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+  renderCard();
+});
+</script>
+</body>
+</html>
